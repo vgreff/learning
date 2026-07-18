@@ -1,0 +1,114 @@
+graph TD
+    %% Base Styling Definitions
+    classDef human fill:#f5cba7,stroke:#ba4a00,stroke-width:2.5px,color:#000;
+    classDef mainagent fill:#d4f1f4,stroke:#05445e,stroke-width:2px,color:#000;
+    classDef worker fill:#ebf5fb,stroke:#2e86c1,stroke-width:1.5px,color:#000;
+    classDef central fill:#f9e79f,stroke:#b7950b,stroke-width:2px,color:#000;
+    classDef external fill:#fadbd8,stroke:#78281f,stroke-width:1.5px,color:#000;
+    classDef visualization fill:#d5f5e3,stroke:#117a65,stroke-width:1.5px,color:#000;
+
+    %% =====================================================================
+    %% 1. HUMAN DISPATCH LAYER
+    %% =====================================================================
+    subgraph INTENT ["1. Strategic Planning Layer (Manual Trigger)"]
+        USER["👤 You (The Engineer)<br/>Shifting between local Linux directories"]
+    end
+    class USER human;
+v
+    %% =====================================================================
+    %% 2. ISOLATED WORKSPACE DESKTOPS
+    %% =====================================================================
+    subgraph WORKSPACES ["2. Interactive Planning & Parallel Execution"]
+        
+        %% --- REPOSITORY A ---
+        subgraph REPO_A ["📁 /repos/core-api-service/"]
+            direction TB
+            CLI_A["🧠 Main Claude CLI Session<br/>(Interactive Architecture Planning)"]
+            
+            subgraph WF_A1 ["🌿 Workflow Thread: JIRA-101"]
+                BOOT_A1["📋 RepoBootstrapper"] --> DEV_A1["💻 CodeImplementer"] --> QA_A1["🧪 QATester"] --> RW_A1["🔎 CodeReviewer"]
+            end
+            subgraph WF_A2 ["🌿 Workflow Thread: JIRA-102"]
+                BOOT_A2["📋 RepoBootstrapper"] --> DEV_A2["💻 CodeImplementer"] --> QA_A2["🧪 QATester"] --> RW_A2["🔎 CodeReviewer"]
+            end
+            
+            REPOWISE_A[("📦 Repowise Index<br/>(Shared Code Graph)")]
+            
+            CLI_A -->|Approves plan & spawns parallel run| WF_A1 & WF_A2
+            WF_A1 & WF_A2 <-->|Optimized Offline lookups| REPOWISE_A
+        end
+
+        %% --- REPOSITORY B ---
+        subgraph REPO_B ["📁 /repos/frontend-dashboard-ui/"]
+            direction TB
+            CLI_B["🧠 Main Claude CLI Session<br/>(Interactive Architecture Planning)"]
+            
+            subgraph WF_B1 ["🌿 Workflow Thread: JIRA-201"]
+                BOOT_B1["📋 RepoBootstrapper"] --> DEV_B1["💻 CodeImplementer"] --> QA_B1["🧪 QATester"] --> RW_B1["🔎 CodeReviewer"]
+            end
+            
+            REPOWISE_B[("📦 Repowise Index<br/>(Shared Code Graph)")]
+            
+            CLI_B -->|Approves plan & spawns parallel run| WF_B1
+            WF_B1 <-->|Optimized Offline lookups| REPOWISE_B
+        end
+    end
+    class CLI_A,CLI_B mainagent;
+    class BOOT_A1,DEV_A1,QA_A1,RW_A1,BOOT_A2,DEV_A2,QA_A2,RW_A2,BOOT_B1,DEV_B1,QA_B1,RW_B1 worker;
+    class REPOWISE_A,REPOWISE_B visualization;
+
+    USER -->|cd repo-a && claude| CLI_A
+    USER -->|cd repo-b && claude| CLI_B
+
+    %% =====================================================================
+    %% 3. CENTRAL CONTROL LAYER
+    %% =====================================================================
+    subgraph CENTRAL ["3. Central Control & Memory Core (Single Local System)"]
+        direction TB
+        MCP_SERVER["🔌 global-agent-router<br/>(FastMCP Server Engine)"]
+        DB_JSON[("💾 agent_db.json<br/>(Unified Mailboxes & Live State Matrix)")]
+        SYS_MONITOR["🛡️ GlobalSystemMonitor<br/>(Overseer Subagent - Anti-Loop Traffic Cop)"]
+        
+        MCP_SERVER <-->|Atomic Disk Read / Write| DB_JSON
+        SYS_MONITOR -->|Queries state / halts loops| MCP_SERVER
+    end
+    class MCP_SERVER,SYS_MONITOR central;
+    class DB_JSON visualization;
+
+    %% Every active running subagent pipeline hooks into the same stdio node
+    WF_A1 & WF_A2 & WF_B1 <-->|mcp.tool Calls over global stdio profile| MCP_SERVER
+
+    %% =====================================================================
+    %% 4. EXTERNAL INTEGRATION LAYER
+    %% =====================================================================
+    subgraph EXTERNAL ["4. External Services & Webhooks"]
+        direction TB
+        JIRA["🎫 Jira Enterprise API<br/>(Ticket Descriptions Sync)"]
+        GITHUB["🐙 GitHub Enterprise API<br/>(PR Reviews & Triggers)"]
+        WEBHOOK_SERVER["📡 webhook_handler.py<br/>(FastAPI Listener on Port 8080)"]
+        SLACK["💬 Slack Webhook<br/>(Incident Alerts / Channel Logs)"]
+        
+        GITHUB -->|Fires HTTP POST Review Event| WEBHOOK_SERVER
+        WEBHOOK_SERVER -->|Cryptographically validated update| DB_JSON
+        WEBHOOK_SERVER -->|Dispatches visual alert cards| SLACK
+    end
+    class JIRA,GITHUB,SLACK external;
+    class WEBHOOK_SERVER central;
+
+    WF_A1 & WF_A2 & WF_B1 <-->|Authenticates & Mutates Context| JIRA & GITHUB
+    SYS_MONITOR & WEBHOOK_SERVER -->|Trigger System Alerts| SLACK
+
+    %% =====================================================================
+    %% 5. VISUALIZATION PLATFORMS
+    %% =====================================================================
+    subgraph VISUALIZATION ["5. High-Fidelity UI Dashboards (Local Web Browsers)"]
+        direction LR
+        CC_LENS["🌐 cc-lens Dashboard<br/>(Port 3000 - Cross-Workflow Live Tree)"]
+        RW_SERVE["📊 repowise serve<br/>(Interactive Code Health Maps)"]
+        API_DASH["📈 FastAPI Dashboard REST API<br/>(Port 8000 Metrics)"]
+    end
+    class CC_LENS,RW_SERVE,API_DASH visualization;
+
+    DB_JSON -->|Parses state| CC_LENS
+    REPOWISE_A & REPOWISE_B -->|Feeds data maps| RW_SERVE
+    MCP_SERVER <-->|Binds Internal Port| API_DASH

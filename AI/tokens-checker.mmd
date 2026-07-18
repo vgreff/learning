@@ -1,0 +1,34 @@
+graph TD
+    %% Base Styling Definitions
+    classDef mainagent fill:#d4f1f4,stroke:#05445e,stroke-width:2px,color:#000;
+    classDef worker fill:#ebf5fb,stroke:#2e86c1,stroke-width:1.5px,color:#000;
+    classDef central fill:#f9e79f,stroke:#b7950b,stroke-width:2px,color:#000;
+    classDef monitor fill:#f9e79f,stroke:#b7950b,stroke-width:2.5px,color:#000;
+
+    subgraph WORKSPACES ["Active Parallel Workflows (Layer 2)"]
+        direction LR
+        WF_A1["🌿 Workflow: JIRA-101<br/>(Priority: HIGH)"]
+        WF_A2["🌿 Workflow: JIRA-102<br/>(Priority: MEDIUM)"]
+        WF_B1["🌿 Workflow: JIRA-201<br/>(Priority: LOW)"]
+    end
+    class WF_A1,WF_A2,WF_B1 worker;
+
+    subgraph CENTRAL ["Central Control Layer (Layer 3)"]
+        MCP_SERVER["🔌 global-agent-router<br/>(FastMCP Server Engine)"]
+        DB_JSON[("💾 agent_db.json<br/>(Tracks Live Token Velocity)")]
+        
+        subgraph MONITOR_CORE ["Active Rate-Limit & Token Oversight"]
+            SYS_MONITOR["🛡️ GlobalSystemMonitor<br/>(Overseer Subagent)"]
+        end
+        
+        MCP_SERVER <-->|Atomic Sync| DB_JSON
+        SYS_MONITOR <-->|1. Scans Token Windows & Loops| MCP_SERVER
+    end
+    class MCP_SERVER,DB_JSON central;
+    class SYS_MONITOR monitor;
+
+    %% Control Vectors
+    WF_A1 & WF_A2 & WF_B1 <-->|2. Reports Prompt/Token Sizes| MCP_SERVER
+    SYS_MONITOR -.->|3. High Token Velocity Detected| Throttler{"🚦 Rate-Limit Traffic Cop"}
+    Throttler -.->|4a. Allow Run| WF_A1
+    Throttler -.->|4b. Queue / Delay Next Tool Call| WF_B1
